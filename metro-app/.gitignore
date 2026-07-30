@@ -1,0 +1,18 @@
+node_modules/
+dist/
+.expo/
+npm-debug.*
+*.log
+.DS_Store
+
+# RN 原生构建产物
+ios/Pods/
+ios/build/
+android/.gradle/
+android/app/build/
+android/build/
+
+# 本地密钥（切勿提交）
+.env
+*.keystore
+google-services.json
