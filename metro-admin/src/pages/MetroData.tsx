@@ -19,6 +19,11 @@ type StationDraft = {
   latitude: string;
   longitude: string;
   geofenceRadius: string;
+  firstUp: string;
+  firstDown: string;
+  lastUp: string;
+  lastDown: string;
+  exitsRaw: string;
 };
 
 const emptyLine: LineDraft = {name: '', color: '#1E88E5', status: 'online'};
@@ -27,12 +32,34 @@ const emptyStation: StationDraft = {
   latitude: '',
   longitude: '',
   geofenceRadius: '120',
+  firstUp: '',
+  firstDown: '',
+  lastUp: '',
+  lastDown: '',
+  exitsRaw: '',
 };
 
 const CITIES: {id: string; name: string}[] = [
   {id: 'demo', name: '上海'},
   {id: 'hk', name: '香港'},
 ];
+
+/** 把多行文本解析为出入口列表：
+ *  - 每行一条，格式：编号-名称（也可 编号:名称）
+ *  - 若没有编号，自动用 e1/e2...
+ */
+function parseExits(raw: string): {id: string; name: string}[] {
+  return raw
+    .split(/\n|;/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((line, i) => {
+      const [id, ...rest] = line.split(/[-:]/);
+      const trimmedId = (id || '').trim();
+      const name = rest.join('-').trim() || trimmedId;
+      return {id: trimmedId || `e${i + 1}`, name};
+    });
+}
 
 export function MetroData() {
   const [cityId, setCityId] = useState('demo');
@@ -113,15 +140,25 @@ export function MetroData() {
     setSaving(true);
     setError(null);
     try {
+      const exits = parseExits(stationDraft.exitsRaw);
       const payload = {
         cityId,
         name: stationDraft.name,
         nameEn: stationDraft.name,
-        location: {
-          latitude: Number(stationDraft.latitude),
-          longitude: Number(stationDraft.longitude),
-        },
+        latitude: Number(stationDraft.latitude),
+        longitude: Number(stationDraft.longitude),
         geofenceRadius: Number(stationDraft.geofenceRadius) || 120,
+        lineIds: [] as string[],
+        isTransfer: false,
+        firstTrain: {
+          up: stationDraft.firstUp || undefined,
+          down: stationDraft.firstDown || undefined,
+        },
+        lastTrain: {
+          up: stationDraft.lastUp || undefined,
+          down: stationDraft.lastDown || undefined,
+        },
+        exits: exits.length ? exits : undefined,
       };
       if (stationDraft.id) {
         await updateStation(stationDraft.id, payload);
@@ -251,33 +288,71 @@ export function MetroData() {
           }
         >
           {stationDraft && (
-            <div className="form-row">
-              <Input
-                placeholder="站点名称"
-                value={stationDraft.name}
-                onChange={(v) => setStationDraft({...stationDraft, name: v})}
+            <div className="form-stack">
+              <div className="form-row">
+                <Input
+                  placeholder="站点名称"
+                  value={stationDraft.name}
+                  onChange={(v) => setStationDraft({...stationDraft, name: v})}
+                />
+                <Input
+                  placeholder="纬度"
+                  value={stationDraft.latitude}
+                  onChange={(v) => setStationDraft({...stationDraft, latitude: v})}
+                  style={{width: 110}}
+                />
+                <Input
+                  placeholder="经度"
+                  value={stationDraft.longitude}
+                  onChange={(v) => setStationDraft({...stationDraft, longitude: v})}
+                  style={{width: 110}}
+                />
+                <Input
+                  placeholder="围栏半径"
+                  value={stationDraft.geofenceRadius}
+                  onChange={(v) => setStationDraft({...stationDraft, geofenceRadius: v})}
+                  style={{width: 110}}
+                />
+              </div>
+              <div className="form-row">
+                <Input
+                  placeholder="首班上行 HH:mm"
+                  value={stationDraft.firstUp}
+                  onChange={(v) => setStationDraft({...stationDraft, firstUp: v})}
+                  style={{width: 150}}
+                />
+                <Input
+                  placeholder="首班下行 HH:mm"
+                  value={stationDraft.firstDown}
+                  onChange={(v) => setStationDraft({...stationDraft, firstDown: v})}
+                  style={{width: 150}}
+                />
+                <Input
+                  placeholder="末班上行 HH:mm"
+                  value={stationDraft.lastUp}
+                  onChange={(v) => setStationDraft({...stationDraft, lastUp: v})}
+                  style={{width: 150}}
+                />
+                <Input
+                  placeholder="末班下行 HH:mm"
+                  value={stationDraft.lastDown}
+                  onChange={(v) => setStationDraft({...stationDraft, lastDown: v})}
+                  style={{width: 150}}
+                />
+              </div>
+              <textarea
+                className="input"
+                placeholder={'出入口（每行一条，格式：编号-名称，如 1号口-南京东路）'}
+                value={stationDraft.exitsRaw}
+                onChange={(e) => setStationDraft({...stationDraft, exitsRaw: e.target.value})}
+                rows={3}
+                style={{width: '100%', resize: 'vertical'}}
               />
-              <Input
-                placeholder="纬度"
-                value={stationDraft.latitude}
-                onChange={(v) => setStationDraft({...stationDraft, latitude: v})}
-                style={{width: 110}}
-              />
-              <Input
-                placeholder="经度"
-                value={stationDraft.longitude}
-                onChange={(v) => setStationDraft({...stationDraft, longitude: v})}
-                style={{width: 110}}
-              />
-              <Input
-                placeholder="围栏半径"
-                value={stationDraft.geofenceRadius}
-                onChange={(v) => setStationDraft({...stationDraft, geofenceRadius: v})}
-                style={{width: 110}}
-              />
-              <Button onClick={saveStation} disabled={saving}>
-                {saving ? '保存中' : stationDraft.id ? '更新' : '创建'}
-              </Button>
+              <div className="form-row">
+                <Button onClick={saveStation} disabled={saving}>
+                  {saving ? '保存中' : stationDraft.id ? '更新' : '创建'}
+                </Button>
+              </div>
             </div>
           )}
           <table className="table">
@@ -285,6 +360,8 @@ export function MetroData() {
               <tr>
                 <th>站点</th>
                 <th>所属线路</th>
+                <th>首末班车</th>
+                <th>出入口</th>
                 <th>围栏半径</th>
                 <th>换乘</th>
                 <th>操作</th>
@@ -295,6 +372,38 @@ export function MetroData() {
                 <tr key={s.id}>
                   <td>{s.name}</td>
                   <td>{s.lineNames.join('、')}</td>
+                  <td>
+                    {s.firstTrain || s.lastTrain ? (
+                      <div className="tt-cell">
+                        <div>
+                          <span className="tt-label">首</span>
+                          {s.firstTrain?.up ?? '—'} ↑ / {s.firstTrain?.down ?? '—'} ↓
+                        </div>
+                        <div>
+                          <span className="tt-label">末</span>
+                          {s.lastTrain?.up ?? '—'} ↑ / {s.lastTrain?.down ?? '—'} ↓
+                        </div>
+                      </div>
+                    ) : (
+                      '—'
+                    )}
+                  </td>
+                  <td>
+                    {s.exits && s.exits.length ? (
+                      <details className="exits-details">
+                        <summary>{s.exits.length} 个</summary>
+                        <ul className="exits-list">
+                          {s.exits.map((e) => (
+                            <li key={e.id}>
+                              <b>{e.id}</b> {e.name}
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                    ) : (
+                      '—'
+                    )}
+                  </td>
                   <td>{s.geofenceRadius} m</td>
                   <td>{s.isTransfer ? <Badge text="换乘站" tone="info" /> : '—'}</td>
                   <td>
@@ -304,9 +413,16 @@ export function MetroData() {
                         setStationDraft({
                           id: s.id,
                           name: s.name,
-                          latitude: String(s.location.latitude),
-                          longitude: String(s.location.longitude),
+                          latitude: String(s.latitude),
+                          longitude: String(s.longitude),
                           geofenceRadius: String(s.geofenceRadius),
+                          firstUp: s.firstTrain?.up ?? '',
+                          firstDown: s.firstTrain?.down ?? '',
+                          lastUp: s.lastTrain?.up ?? '',
+                          lastDown: s.lastTrain?.down ?? '',
+                          exitsRaw: (s.exits ?? [])
+                            .map((e) => `${e.id}-${e.name}`)
+                            .join('\n'),
                         })
                       }
                     >

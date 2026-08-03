@@ -15,11 +15,11 @@ export const LINES: AdminLine[] = [
 ];
 
 export const STATIONS: AdminStation[] = [
-  {id: 'T1', name: '中央枢纽', lineNames: ['1 号线', '2 号线'], geofenceRadius: 120, isTransfer: true},
-  {id: 'T2', name: '滨江枢纽', lineNames: ['1 号线', '3 号线'], geofenceRadius: 120, isTransfer: true},
-  {id: 'l1s1', name: '西站', lineNames: ['1 号线'], geofenceRadius: 110, isTransfer: false},
-  {id: 'l2s1', name: '北苑', lineNames: ['2 号线'], geofenceRadius: 110, isTransfer: false},
-  {id: 'l3s1', name: '机场', lineNames: ['3 号线'], geofenceRadius: 130, isTransfer: false},
+  {id: 'T1', name: '中央枢纽', lineNames: ['1 号线', '2 号线'], geofenceRadius: 120, isTransfer: true, latitude: 31.2304, longitude: 121.4737, firstTrain: {up: '05:30', down: '05:35'}, lastTrain: {up: '22:30', down: '22:50'}, exits: [{id: '1', name: '1号口-南京东路'}, {id: '2', name: '2号口-河南中路'}]},
+  {id: 'T2', name: '滨江枢纽', lineNames: ['1 号线', '3 号线'], geofenceRadius: 120, isTransfer: true, latitude: 31.245, longitude: 121.472, firstTrain: {up: '05:40', down: '05:45'}, lastTrain: {up: '22:40', down: '23:00'}, exits: [{id: 'A', name: 'A口-滨江观光走廊'}]},
+  {id: 'l1s1', name: '西站', lineNames: ['1 号线'], geofenceRadius: 110, isTransfer: false, latitude: 31.2, longitude: 121.45, firstTrain: {up: '05:30'}, lastTrain: {up: '23:00'}, exits: [{id: '1', name: '1号口-西广场'}]},
+  {id: 'l2s1', name: '北苑', lineNames: ['2 号线'], geofenceRadius: 110, isTransfer: false, latitude: 31.31, longitude: 121.4737, exits: []},
+  {id: 'l3s1', name: '机场', lineNames: ['3 号线'], geofenceRadius: 130, isTransfer: false, latitude: 31.195, longitude: 121.472, lastTrain: {up: '22:00', down: '22:30'}, exits: [{id: '1', name: '1号口-航站楼'}]},
 ];
 
 export const ACTIVITIES: AdminActivity[] = [

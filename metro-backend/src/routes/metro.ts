@@ -41,6 +41,9 @@ function toStationDTO(s: Station): StationDTO {
     geofenceRadius: s.geofenceRadius,
     lineIds: s.lineIds,
     isTransfer: s.isTransfer,
+    firstTrain: s.firstTrain,
+    lastTrain: s.lastTrain,
+    exits: s.exits,
   };
 }
 
@@ -166,6 +169,9 @@ metroRouter.post('/stations', (req, res) => {
     lineIds: body.lineIds ?? [],
     isTransfer: (body.lineIds ?? []).length > 1,
     geofenceRadius: body.geofenceRadius,
+    firstTrain: body.firstTrain,
+    lastTrain: body.lastTrain,
+    exits: body.exits,
   };
   graph.stations.push(station);
   db.saveCity(graph.city.id, graph);
@@ -187,6 +193,9 @@ metroRouter.put('/stations/:id', (req, res) => {
         s.isTransfer = body.lineIds.length > 1;
       }
       if (body.geofenceRadius != null) s.geofenceRadius = body.geofenceRadius;
+      if (body.firstTrain != null) s.firstTrain = body.firstTrain;
+      if (body.lastTrain != null) s.lastTrain = body.lastTrain;
+      if (body.exits != null) s.exits = body.exits;
       db.saveCity(g.city.id, g);
       return res.json(toStationDTO(s));
     }

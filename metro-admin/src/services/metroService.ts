@@ -37,6 +37,9 @@ export interface StationDTO {
   geofenceRadius?: number;
   lineIds: string[];
   isTransfer: boolean;
+  firstTrain?: {up?: string; down?: string};
+  lastTrain?: {up?: string; down?: string};
+  exits?: {id: string; name: string}[];
 }
 
 // ===== 后台展示模型 <-> DTO 转换 =====
@@ -57,6 +60,11 @@ function toAdminStation(d: StationDTO): AdminStation {
     lineNames: d.lineIds, // 后台用 lineIds 作为归属线路标识
     geofenceRadius: d.geofenceRadius ?? 120,
     isTransfer: d.isTransfer,
+    latitude: d.latitude,
+    longitude: d.longitude,
+    firstTrain: d.firstTrain,
+    lastTrain: d.lastTrain,
+    exits: d.exits,
   };
 }
 

@@ -13,6 +13,11 @@ export interface AdminStation {
   lineNames: string[];
   geofenceRadius: number;
   isTransfer: boolean;
+  latitude: number;
+  longitude: number;
+  firstTrain?: {up?: string; down?: string};
+  lastTrain?: {up?: string; down?: string};
+  exits?: {id: string; name: string}[];
 }
 
 export interface AdminActivity {
