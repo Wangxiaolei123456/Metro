@@ -1,6 +1,8 @@
 import {City, MetroLine, MetroGraph, Station} from '@/types';
 import {haversine} from '@/utils/geo';
 
+export const DEFAULT_CITY_ID = 'demo';
+
 // ===== 示例城市 1：Demo City =====
 const demoCity: City = {
   id: 'demo',
@@ -113,8 +115,32 @@ export const CITIES: Record<string, MetroGraph> = {
   demo: demoGraph,
 };
 
+// 运行期缓存：初始为内置种子；App 启动后由 refreshCityGraph 从后端覆盖。
+// 这样既保留同步 getCityGraph 接口（不破坏现有调用点），又实现了"替代静态文件"。
+const GRAPH_CACHE: Record<string, MetroGraph> = {...CITIES};
+
 export function getCityGraph(cityId: string): MetroGraph {
-  return CITIES[cityId] ?? demoGraph;
+  return GRAPH_CACHE[cityId] ?? demoGraph;
 }
 
-export const DEFAULT_CITY_ID = 'demo';
+/**
+ * 从后端拉取地铁数据并覆盖本地缓存（替代 metmetroData.ts 静态文件）。
+ * - 成功：用后端数据（管理员在 metro-admin 维护的最新线路/站点/围栏）。
+ * - 失败（离线 / 后端未启动）：静默保留内置种子，保证离线可用。
+ * 建议在 App 启动时调用，不阻塞首屏。
+ */
+export async function refreshCityGraph(cityId = DEFAULT_CITY_ID): Promise<void> {
+  try {
+    const base = (await import('@/config/app')).APP_CONFIG.metroApiBase;
+    const url = `${base}/metro/graph?cityId=${encodeURIComponent(cityId)}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const graph = (await res.json()) as MetroGraph;
+    if (graph?.city?.id && Array.isArray(graph.lines) && Array.isArray(graph.stations)) {
+      GRAPH_CACHE[graph.city.id] = graph;
+      console.log('[metroData] 已从后端加载城市', graph.city.id);
+    }
+  } catch (e) {
+    console.warn('[metroData] 后端地铁数据不可用，使用本地种子：', (e as Error).message);
+  }
+}

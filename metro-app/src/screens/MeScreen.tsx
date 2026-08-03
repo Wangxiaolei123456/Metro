@@ -12,6 +12,7 @@ const MENU: {label: string; target: string; icon: string}[] = [
   {label: '任务中心', target: 'Tasks', icon: '📋' },
   {label: '周边活动', target: 'Activities', icon: '📍' },
   {label: '排行榜', target: 'Rank', icon: '🏆' },
+  {label: '运营看板', target: 'Dashboard', icon: '📊' },
   {label: '设置', target: 'Settings', icon: '⚙️' },
   {label: '帮助与客服', target: 'Help', icon: '💬' },
 ];

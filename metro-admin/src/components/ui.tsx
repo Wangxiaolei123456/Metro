@@ -79,3 +79,45 @@ export function BarChart({data, label, color = '#2F6BFF'}: {data: {date: string;
 export function Badge({text, tone = 'info'}: {text: string; tone?: 'info' | 'success' | 'warn' | 'danger'}) {
   return <span className={`badge badge-${tone}`}>{text}</span>;
 }
+
+export function Button({
+  children,
+  onClick,
+  disabled,
+  type = 'button',
+  className = '',
+}: {
+  children: React.ReactNode;
+  onClick?: () => void;
+  disabled?: boolean;
+  type?: 'button' | 'submit';
+  className?: string;
+}) {
+  return (
+    <button type={type} className={`btn ${className}`} onClick={onClick} disabled={disabled}>
+      {children}
+    </button>
+  );
+}
+
+export function Input({
+  value,
+  onChange,
+  placeholder,
+  style,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  placeholder?: string;
+  style?: React.CSSProperties;
+}) {
+  return (
+    <input
+      className="input"
+      value={value}
+      placeholder={placeholder}
+      style={style}
+      onChange={(e) => onChange(e.target.value)}
+    />
+  );
+}

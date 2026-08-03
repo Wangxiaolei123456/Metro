@@ -271,6 +271,15 @@ export interface RankItem {
   value: number;
 }
 
+/** 排行榜用户（后端 users 集合映射） */
+export interface RankUser {
+  id: string;
+  name: string;
+  totalStops: number;
+  totalRides: number;
+  rank: number;
+}
+
 // ===== G. 用户与设置 =====
 
 export type AuthProvider = 'phone' | 'email' | 'google' | 'guest';

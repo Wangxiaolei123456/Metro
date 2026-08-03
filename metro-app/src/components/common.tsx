@@ -29,7 +29,7 @@ export function Card({
   children,
   style,
 }: {
-  children: React.ReactNode;
+  children?: React.ReactNode;
   style?: StyleProp<ViewStyle>;
 }) {
   return (

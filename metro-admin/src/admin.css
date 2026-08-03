@@ -43,6 +43,10 @@ body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, "PingFang SC",
 .link { color: var(--primary); cursor: pointer; text-decoration: none; }
 .link.danger { color: var(--danger); }
 .muted { color: var(--sub); }
+.alert { background: #fee2e2; color: #dc2626; border: 1px solid #fecaca; border-radius: 8px; padding: 10px 14px; margin: 12px 0; font-size: 13px; }
+.input { width: 100%; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); font-size: 13px; }
+.flex { display: flex; align-items: center; }
+.gap { gap: 10px; margin-bottom: 12px; }
 
 .btn { background: var(--primary); color: #fff; border: none; border-radius: 8px; padding: 8px 14px; cursor: pointer; font-size: 13px; }
 .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
@@ -50,6 +54,11 @@ body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, "PingFang SC",
 .badge-success { background: #dcfce7; color: #16a34a; }
 .badge-warn { background: #fef3c7; color: #d97706; }
 .badge-danger { background: #fee2e2; color: #dc2626; }
+
+.tabs { display: inline-flex; gap: 8px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 4px; }
+.tab { background: transparent; border: none; border-radius: 7px; padding: 7px 16px; cursor: pointer; font-size: 13px; color: var(--muted); }
+.tab:hover { color: var(--text); }
+.tab-active { background: var(--primary); color: #fff; }
 
 .progress { background: var(--border); border-radius: 6px; height: 8px; width: 120px; display: inline-block; vertical-align: middle; overflow: hidden; }
 .progress-bar { height: 100%; background: var(--primary); }

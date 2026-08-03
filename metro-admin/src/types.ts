@@ -32,6 +32,10 @@ export interface AdminAirdrop {
   totalAmount: number;
   distributed: number;
   status: 'pending' | 'active' | 'finished';
+  // 领取门槛（与后端对齐）
+  minPoints?: number;
+  minStops?: number;
+  minActiveDays?: number;
 }
 
 export interface AdminUser {

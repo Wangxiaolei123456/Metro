@@ -3,6 +3,14 @@ import {ChainEnv} from '@/types';
 // ===== 应用级配置（集中管理，便于后台下发/替换） =====
 
 export const APP_CONFIG = {
+  /**
+   * 地铁数据后端地址（替代内置 metroData.ts 静态文件）。
+   * 管理员在 metro-admin 维护的线路/站点经此后端下发给 App。
+   * 留空（''）时 refreshCityGraph 会请求失败并回退到本地种子。
+   * 开发期模拟器可填 'http://10.0.2.2:3000/api'（Android）或 'http://localhost:3000/api'（iOS）。
+   */
+  metroApiBase: (process.env.METRO_API_BASE as string) || '',
+
   /** C1 基础积分：每站固定积分 */
   pointsPerStop: 10,
   /** 换乘加成（每次换乘额外积分） */

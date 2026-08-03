@@ -1,8 +1,9 @@
-import React, {useState} from 'react';
-import {ScrollView, StyleSheet, Text, View} from 'react-native';
+import React, {useEffect, useState} from 'react';
+import {ScrollView, StyleSheet, Text, View, ActivityIndicator} from 'react-native';
 import {Activity} from '@/types';
 import {DEFAULT_CITY_ID, getCityGraph} from '@/data/metroData';
 import {useActivityStore} from '@/store/useActivityStore';
+import {fetchActivities} from '@/services/opsService';
 import {getCurrentLocation} from '@/services/location';
 import {distanceTo} from '@/utils/geo';
 import {colors, spacing, typography} from '@/theme/theme';
@@ -11,8 +12,23 @@ import {Button, Card, Chip, ScreenHeader} from '@/components/common';
 const graph = getCityGraph(DEFAULT_CITY_ID);
 
 export function ActivitiesScreen() {
-  const {activities, enrolledIds, checkedInIds, enroll, checkin} = useActivityStore();
+  const {activities: seedActivities, enrolledIds, checkedInIds, enroll, checkin} = useActivityStore();
+  const [activities, setActivities] = useState<Activity[]>(seedActivities);
+  const [loading, setLoading] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+
+  // H2 周边活动：从后端拉取，失败回落本地种子
+  useEffect(() => {
+    let alive = true;
+    setLoading(true);
+    fetchActivities(DEFAULT_CITY_ID)
+      .then((list) => alive && setActivities(list))
+      .catch(() => {})
+      .finally(() => alive && setLoading(false));
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const handleCheckin = async (act: Activity) => {
     try {
@@ -37,6 +53,11 @@ export function ActivitiesScreen() {
           <Card style={{backgroundColor: colors.primary + '14'}}>
             <Text style={{color: colors.primary }}>{msg}</Text>
           </Card>
+        )}
+        {loading && (
+          <View style={{padding: spacing.lg}}>
+            <ActivityIndicator color={colors.primary} />
+          </View>
         )}
         {activities.map((act) => {
           const enrolled = enrolledIds.includes(act.id);

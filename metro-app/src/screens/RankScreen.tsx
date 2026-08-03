@@ -1,6 +1,8 @@
-import React from 'react';
+import React, {useEffect, useState} from 'react';
 import {ScrollView, StyleSheet, Text, View} from 'react-native';
-import {SAMPLE_RANK_POINTS, SAMPLE_RANK_STOPS} from '@/data/mockData';
+import {SAMPLE_RANK_POINTS} from '@/data/mockData';
+import {SAMPLE_RANK_USERS} from '@/data/rankSample';
+import {fetchRankUsers} from '@/services/opsService';
 import {useUserStore} from '@/store/useUserStore';
 import {usePointsStore, selectPointsStats} from '@/store/usePointsStore';
 import {colors, spacing, typography} from '@/theme/theme';
@@ -9,9 +11,19 @@ import {Card, Chip, ScreenHeader} from '@/components/common';
 export function RankScreen() {
   const profile = useUserStore((s) => s.profile);
   const stats = usePointsStore(selectPointsStats);
+  const [rankUsers, setRankUsers] = useState(SAMPLE_RANK_USERS);
+
+  // H5 乘车站数榜：从后端拉取，失败回落本地种子
+  useEffect(() => {
+    let alive = true;
+    fetchRankUsers().then((r) => alive && setRankUsers(r));
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const stops = [
-    ...SAMPLE_RANK_STOPS,
+    ...rankUsers.map((u) => ({userId: u.id, name: u.name, value: u.totalStops})),
     ...(profile ? [{userId: profile.id, name: profile.name, value: profile.totalStops}] : []),
   ]
     .sort((a, b) => b.value - a.value)

@@ -16,6 +16,7 @@ import {TasksScreen} from '@/screens/TasksScreen';
 import {ActivitiesScreen} from '@/screens/ActivitiesScreen';
 import {RankScreen} from '@/screens/RankScreen';
 import {HelpScreen} from '@/screens/HelpScreen';
+import {DashboardScreen} from '@/screens/DashboardScreen';
 
 const Tab = createBottomTabNavigator();
 const MapStack = createNativeStackNavigator();
@@ -39,6 +40,7 @@ function MeStackScreen() {
       <MeStack.Screen name="Tasks" component={TasksScreen} />
       <MeStack.Screen name="Activities" component={ActivitiesScreen} />
       <MeStack.Screen name="Rank" component={RankScreen} />
+      <MeStack.Screen name="Dashboard" component={DashboardScreen} />
       <MeStack.Screen name="Help" component={HelpScreen} />
     </MeStack.Navigator>
   );
