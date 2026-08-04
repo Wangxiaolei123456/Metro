@@ -458,3 +458,223 @@ export async function updateOrderPayment(
   params.push(id);
   await pool.query(`UPDATE orders SET ${sets.join(', ')} WHERE id = ?`, params);
 }
+
+// ===================== 用户（积分账户） =====================
+
+// 确保用户存在（不存在则插入默认行），并返回最新行
+export async function ensureUser(userId: string, name?: string): Promise<Row> {
+  await pool.query(
+    `INSERT IGNORE INTO users (id, name, balance) VALUES (?, ?, 0)`,
+    [userId, name ?? ''],
+  );
+  const [rows] = await pool.query('SELECT * FROM users WHERE id = ?', [userId]);
+  return (rows as Row[])[0];
+}
+
+export async function getUser(userId: string): Promise<Row | undefined> {
+  const [rows] = await pool.query('SELECT * FROM users WHERE id = ?', [userId]);
+  return (rows as Row[])[0];
+}
+
+// 原子增减积分，并写流水。返回最新余额
+export async function addPoints(
+  userId: string,
+  type: string,
+  amount: number,
+  opts: {refId?: string; remark?: string} = {},
+): Promise<number> {
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const [u] = await conn.query('SELECT balance FROM users WHERE id = ? FOR UPDATE', [userId]);
+    const cur = (u as Row[])[0]?.balance ?? 0;
+    const next = cur + amount;
+    await conn.query('UPDATE users SET balance = ? WHERE id = ?', [next, userId]);
+    await conn.query(
+      `INSERT INTO point_transactions (user_id, type, amount, balance_after, ref_id, remark)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [userId, type, amount, next, opts.refId ?? null, opts.remark ?? null],
+    );
+    await conn.commit();
+    return next;
+  } catch (e) {
+    await conn.rollback();
+    throw e;
+  } finally {
+    conn.release();
+  }
+}
+
+export async function listPointTransactions(userId: string, limit = 50): Promise<Row[]> {
+  const [rows] = await pool.query(
+    'SELECT * FROM point_transactions WHERE user_id = ? ORDER BY created_at DESC LIMIT ?',
+    [userId, limit],
+  );
+  return rows as Row[];
+}
+
+// ===================== 任务 =====================
+
+export async function listTaskDefs(): Promise<Row[]> {
+  const [rows] = await pool.query("SELECT * FROM task_defs WHERE status = 'online' ORDER BY sort_order");
+  return rows as Row[];
+}
+
+export async function getTaskDef(taskId: string): Promise<Row | undefined> {
+  const [rows] = await pool.query('SELECT * FROM task_defs WHERE id = ?', [taskId]);
+  return (rows as Row[])[0];
+}
+
+export async function ensureUserTask(userId: string, taskId: string): Promise<Row> {
+  await pool.query(
+    `INSERT IGNORE INTO user_tasks (user_id, task_id, progress) VALUES (?, ?, 0)`,
+    [userId, taskId],
+  );
+  const [rows] = await pool.query('SELECT * FROM user_tasks WHERE user_id = ? AND task_id = ?', [userId, taskId]);
+  return (rows as Row[])[0];
+}
+
+export async function listUserTasks(userId: string): Promise<Row[]> {
+  const [rows] = await pool.query('SELECT * FROM user_tasks WHERE user_id = ?', [userId]);
+  return rows as Row[];
+}
+
+export async function bumpUserTask(
+  userId: string,
+  taskId: string,
+  progress: number,
+): Promise<Row> {
+  await pool.query(
+    `INSERT INTO user_tasks (user_id, task_id, progress)
+     VALUES (?, ?, ?)
+     ON DUPLICATE KEY UPDATE progress = GREATEST(progress, VALUES(progress))`,
+    [userId, taskId, progress],
+  );
+  return ensureUserTask(userId, taskId);
+}
+
+export async function claimUserTask(userId: string, taskId: string): Promise<void> {
+  await pool.query(
+    'UPDATE user_tasks SET reward_claimed = TRUE WHERE user_id = ? AND task_id = ?',
+    [userId, taskId],
+  );
+}
+
+// ===================== 签到 =====================
+
+export async function listCheckins(userId: string): Promise<Row[]> {
+  const [rows] = await pool.query(
+    'SELECT * FROM checkins WHERE user_id = ? ORDER BY checkin_date DESC',
+    [userId],
+  );
+  return rows as Row[];
+}
+
+// 签到：同一天幂等；返回 {isNew, streak, rewardPoints}
+export async function doCheckin(userId: string, dateStr: string): Promise<{isNew: boolean; streak: number; rewardPoints: number}> {
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const [exist] = await conn.query('SELECT id FROM checkins WHERE user_id = ? AND checkin_date = ?', [userId, dateStr]);
+    let isNew = false;
+    let rewardPoints = 0;
+    if ((exist as Row[]).length === 0) {
+      // 计算连续天数：看昨天是否签到
+      const yesterday = new Date(dateStr + 'T00:00:00Z');
+      yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+      const yStr = yesterday.toISOString().slice(0, 10);
+      const [y] = await conn.query('SELECT id FROM checkins WHERE user_id = ? AND checkin_date = ?', [userId, yStr]);
+      const streakBefore = (y as Row[]).length > 0 ? await computeStreak(conn, userId, yStr) : 0;
+      const streak = streakBefore + 1;
+      rewardPoints = streakReward(streak);
+      await conn.query(
+        'INSERT INTO checkins (user_id, checkin_date, reward_points) VALUES (?, ?, ?)',
+        [userId, dateStr, rewardPoints],
+      );
+      isNew = true;
+    }
+    await conn.commit();
+    const streak = await computeStreak(conn, userId, dateStr);
+    return {isNew, streak, rewardPoints};
+  } catch (e) {
+    await conn.rollback();
+    throw e;
+  } finally {
+    conn.release();
+  }
+}
+
+async function computeStreak(conn: any, userId: string, dateStr: string): Promise<number> {
+  let streak = 0;
+  let cur = new Date(dateStr + 'T00:00:00Z');
+  while (true) {
+    const d = cur.toISOString().slice(0, 10);
+    const [r] = await conn.query('SELECT id FROM checkins WHERE user_id = ? AND checkin_date = ?', [userId, d]);
+    if ((r as Row[]).length === 0) break;
+    streak++;
+    cur.setUTCDate(cur.getUTCDate() - 1);
+  }
+  return streak;
+}
+
+// 连续签到奖励：每满 7 天循环（7→50, 其余递增）
+function streakReward(streak: number): number {
+  const cycle = ((streak - 1) % 7) + 1;
+  if (cycle === 7) return 50;
+  return 5 + (cycle - 1) * 5; // 1:5,2:10,...6:30
+}
+
+// ===================== 活动报名 / 空投领取 =====================
+
+export async function signupActivity(userId: string, activityId: string): Promise<{isNew: boolean}> {
+  const [r] = await pool.query(
+    'INSERT IGNORE INTO activity_signups (user_id, activity_id) VALUES (?, ?)',
+    [userId, activityId],
+  );
+  return {isNew: (r as any).affectedRows > 0};
+}
+
+export async function listUserActivitySignups(userId: string): Promise<string[]> {
+  const [rows] = await pool.query('SELECT activity_id FROM activity_signups WHERE user_id = ?', [userId]);
+  return (rows as Row[]).map((r: Row) => r.activity_id);
+}
+
+export async function claimAirdrop(userId: string, airdropId: string, amount: number): Promise<{isNew: boolean}> {
+  const [r] = await pool.query(
+    'INSERT IGNORE INTO airdrop_claims (user_id, airdrop_id, amount) VALUES (?, ?, ?)',
+    [userId, airdropId, amount],
+  );
+  return {isNew: (r as any).affectedRows > 0};
+}
+
+export async function listUserAirdropClaims(userId: string): Promise<string[]> {
+  const [rows] = await pool.query('SELECT airdrop_id FROM airdrop_claims WHERE user_id = ?', [userId]);
+  return (rows as Row[]).map((r: Row) => r.airdrop_id);
+}
+
+// ===================== 排行榜 =====================
+
+export async function pointsRanking(limit = 20): Promise<Row[]> {
+  const [rows] = await pool.query(
+    'SELECT id, name, balance, total_stops, total_rides FROM users ORDER BY balance DESC LIMIT ?',
+    [limit],
+  );
+  return rows as Row[];
+}
+
+// 行程是否已发放过乘车积分（幂等）
+export async function isRideRecorded(userId: string, tripId: string): Promise<boolean> {
+  const [rows] = await pool.query(
+    'SELECT id FROM point_transactions WHERE user_id = ? AND ref_id = ? AND type = ? LIMIT 1',
+    [userId, tripId, 'ride'],
+  );
+  return (rows as Row[]).length > 0;
+}
+
+// 累计乘车数据（用于排行榜/等级）
+export async function addRideStats(userId: string, stops: number, rides: number): Promise<void> {
+  await pool.query(
+    'UPDATE users SET total_stops = total_stops + ?, total_rides = total_rides + ? WHERE id = ?',
+    [stops, rides, userId],
+  );
+}

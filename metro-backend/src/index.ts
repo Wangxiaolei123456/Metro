@@ -9,6 +9,7 @@ import {collectionsRouter} from './routes/collections.js';
 import {productsRouter} from './routes/products.js';
 import {ordersRouter} from './routes/orders.js';
 import {uptickRouter} from './routes/uptick.js';
+import {rewardsRouter} from './routes/rewards.js';
 import {swaggerSpec} from './swagger.js';
 import {db} from './store.js';
 
@@ -113,6 +114,9 @@ app.get('/health', async (_req, res) => {
 });
 
 app.use('/api/metro', metroRouter);
+// rewards 必须在 collections 之前：否则 GET /users/me 会被 /users/:id 当成 id=me → 404，
+// 导致 App 积分同步整段失败、一直显示本地旧账本。
+app.use('/api', rewardsRouter);
 app.use('/api', collectionsRouter);
 app.use('/api/products', productsRouter);
 app.use('/api/orders', ordersRouter);

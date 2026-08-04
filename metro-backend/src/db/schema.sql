@@ -176,20 +176,6 @@ CREATE TABLE IF NOT EXISTS products (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ===== 后期业务逻辑预留表 =====
--- 积分流水（支撑 balance / 商城消费 / 活动奖励）
-CREATE TABLE IF NOT EXISTS point_transactions (
-  id          BIGINT       NOT NULL AUTO_INCREMENT,
-  user_id     VARCHAR(64)  NOT NULL,
-  type        VARCHAR(32)  NOT NULL,                     -- earn / spend / airdrop / adjust
-  amount      INT          NOT NULL,                     -- 正为加、负为减
-  balance_after INT        NOT NULL DEFAULT 0,
-  ref         VARCHAR(128) NULL,                         -- 关联单据（订单/活动ID）
-  created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (id),
-  KEY idx_pt_user (user_id),
-  KEY idx_pt_created (created_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
 -- 商城订单（呼应 MetroApp 商城：ordertrade / order）
 -- 支持积分(points)与美元(usd/UptickPay)两种支付方式。
 CREATE TABLE IF NOT EXISTS orders (
@@ -227,3 +213,89 @@ CREATE TABLE IF NOT EXISTS ride_records (
   KEY idx_rr_user (user_id),
   KEY idx_rr_date (ride_date)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ===== 积分流水（每一次积分变动一条记录） =====
+CREATE TABLE IF NOT EXISTS point_transactions (
+  id           BIGINT       NOT NULL AUTO_INCREMENT,
+  user_id      VARCHAR(64)  NOT NULL,
+  type         ENUM('ride','signin','task','activity','airdrop','exchange','refund','admin') NOT NULL,
+  amount       INT          NOT NULL,                          -- 正=获得，负=消耗
+  balance_after INT         NOT NULL DEFAULT 0,                -- 变动后余额快照
+  ref_id       VARCHAR(64)  NULL,                              -- 关联单号（订单/活动/任务）
+  remark       VARCHAR(255) NULL,
+  created_at   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_pt_user (user_id),
+  KEY idx_pt_created (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ===== 任务定义（运营可配置；App 读取并展示进度） =====
+CREATE TABLE IF NOT EXISTS task_defs (
+  id            VARCHAR(64)  NOT NULL,
+  title         VARCHAR(255) NOT NULL,
+  title_en      VARCHAR(255) NULL,
+  descr         VARCHAR(255) NULL,
+  type          ENUM('ride','invite','profile','community','checkin','refer') NOT NULL,
+  target        INT          NOT NULL DEFAULT 1,               -- 完成目标值
+  reward_points INT          NOT NULL DEFAULT 0,
+  sort_order    INT          NOT NULL DEFAULT 0,
+  status        ENUM('online','offline') NOT NULL DEFAULT 'online',
+  created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ===== 用户任务进度（每个用户每条任务一条） =====
+CREATE TABLE IF NOT EXISTS user_tasks (
+  id           BIGINT       NOT NULL AUTO_INCREMENT,
+  user_id      VARCHAR(64)  NOT NULL,
+  task_id      VARCHAR(64)  NOT NULL,
+  progress     INT          NOT NULL DEFAULT 0,
+  reward_claimed BOOLEAN    NOT NULL DEFAULT FALSE,
+  created_at   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_user_task (user_id, task_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ===== 每日签到记录（每天一条，连续天数由后端计算） =====
+CREATE TABLE IF NOT EXISTS checkins (
+  id           BIGINT       NOT NULL AUTO_INCREMENT,
+  user_id      VARCHAR(64)  NOT NULL,
+  checkin_date DATE         NOT NULL,                          -- 本地日期 yyyy-mm-dd
+  reward_points INT         NOT NULL DEFAULT 0,
+  created_at   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_user_date (user_id, checkin_date),
+  KEY idx_ci_user (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ===== 活动报名（关联 collections.activities） =====
+CREATE TABLE IF NOT EXISTS activity_signups (
+  id           BIGINT       NOT NULL AUTO_INCREMENT,
+  user_id      VARCHAR(64)  NOT NULL,
+  activity_id  VARCHAR(64)  NOT NULL,
+  created_at   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_user_activity (user_id, activity_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ===== 空投领取记录 =====
+CREATE TABLE IF NOT EXISTS airdrop_claims (
+  id           BIGINT       NOT NULL AUTO_INCREMENT,
+  user_id      VARCHAR(64)  NOT NULL,
+  airdrop_id   VARCHAR(64)  NOT NULL,
+  amount       INT          NOT NULL DEFAULT 0,
+  created_at   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_user_airdrop (user_id, airdrop_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ===== 奖励种子数据（首次建表写入） =====
+INSERT IGNORE INTO task_defs (id, title, title_en, descr, type, target, reward_points, sort_order) VALUES
+  ('ride_daily',   '今日乘车',   'Ride today',    '今日完成 1 次乘车',   'ride',    1, 20, 1),
+  ('ride_3',       '三日通勤',   '3-day commute','累计完成 3 次乘车',   'ride',    3, 50, 2),
+  ('refer',        '邀请好友',   'Invite friend', '成功邀请 1 位好友',  'refer',   1, 100, 3),
+  ('profile',      '完善资料',   'Complete profile','完善个人资料',     'profile', 1, 30, 4),
+  ('community',    '加入社群',   'Join community', '加入官方社群',      'community',1, 10, 5),
+  ('checkin_3',    '连续签到3天','3-day check-in', '连续签到 3 天',     'checkin', 3, 30, 6);
+
