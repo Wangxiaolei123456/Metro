@@ -1,4 +1,5 @@
 // MetroChain 后端入口
+import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import path from 'path';
@@ -6,6 +7,8 @@ import {createRequire} from 'module';
 import {metroRouter} from './routes/metro.js';
 import {collectionsRouter} from './routes/collections.js';
 import {productsRouter} from './routes/products.js';
+import {ordersRouter} from './routes/orders.js';
+import {uptickRouter} from './routes/uptick.js';
 import {swaggerSpec} from './swagger.js';
 import {db} from './store.js';
 
@@ -13,7 +16,11 @@ const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 
 app.use(cors());
-app.use(express.json());
+// 全局 JSON 解析；但 Uptick 回调需「原始 body」做签名验签，故对该路径跳过（路由内用 raw 解析）。
+app.use((req, res, next) => {
+  if (req.path === '/api/uptick/notify') return next();
+  express.json()(req, res, next);
+});
 
 // ===== Swagger 交互式文档 =====
 // 方案：自带 HTML 页面内联 spec，静态资源来自 swagger-ui-dist（避免 swagger-ui-express 在 express5 下的注入问题）。
@@ -108,6 +115,8 @@ app.get('/health', async (_req, res) => {
 app.use('/api/metro', metroRouter);
 app.use('/api', collectionsRouter);
 app.use('/api/products', productsRouter);
+app.use('/api/orders', ordersRouter);
+app.use('/api/uptick', uptickRouter);
 
 app.listen(PORT, () => {
   console.log(`[metro-backend] listening on http://localhost:${PORT}`);

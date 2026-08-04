@@ -191,18 +191,27 @@ CREATE TABLE IF NOT EXISTS point_transactions (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- 商城订单（呼应 MetroApp 商城：ordertrade / order）
+-- 支持积分(points)与美元(usd/UptickPay)两种支付方式。
 CREATE TABLE IF NOT EXISTS orders (
-  id           VARCHAR(64)  NOT NULL,
-  user_id      VARCHAR(64)  NOT NULL,
-  city_id      VARCHAR(64)  NULL,
-  merchant_id  VARCHAR(64)  NULL,
-  total_point  INT          NOT NULL DEFAULT 0,
-  status       ENUM('created','paid','cancelled','done') NOT NULL DEFAULT 'created',
-  created_at   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  id            VARCHAR(64)  NOT NULL,
+  user_id       VARCHAR(64)  NOT NULL,
+  city_id       VARCHAR(64)  NULL,
+  merchant_id   VARCHAR(64)  NULL,
+  product_id    VARCHAR(64)  NULL,                          -- 关联商品
+  quantity      INT          NOT NULL DEFAULT 1,
+  pay_method    ENUM('points','usd') NOT NULL DEFAULT 'points',
+  total_point   INT          NOT NULL DEFAULT 0,            -- 积分支付金额（points）
+  total_usd     DECIMAL(10,2) NOT NULL DEFAULT 0.00,        -- 美元支付金额（usd）
+  status        ENUM('created','paid','cancelled','done') NOT NULL DEFAULT 'created',
+  up_order_no   VARCHAR(64)  NULL,                          -- Uptick 支付单号（usd 支付）
+  up_checkout_url VARCHAR(512) NULL,                        -- Uptick 收银台跳转地址（usd 支付）
+  paid_at       DATETIME     NULL,                          -- 实际支付完成时间
+  created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   KEY idx_orders_user (user_id),
-  KEY idx_orders_status (status)
+  KEY idx_orders_status (status),
+  KEY idx_orders_up_order_no (up_order_no)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- 乘车记录（支撑 total_stops / total_rides / 风控）

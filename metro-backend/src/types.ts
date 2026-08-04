@@ -94,6 +94,30 @@ export interface Product {
   status: 'online' | 'offline';
 }
 
+export type OrderStatus = 'created' | 'paid' | 'cancelled' | 'done';
+
+export interface Order {
+  id: string;
+  userId: string;
+  cityId?: string | null;
+  merchantId?: string | null;
+  productId?: string | null;
+  quantity: number;
+  payMethod: PayMethod;
+  /** 积分支付金额（payMethod=points 时有效） */
+  totalPoint: number;
+  /** 美元支付金额（payMethod=usd 时有效，两位小数） */
+  totalUsd: number;
+  status: OrderStatus;
+  /** Uptick 支付单号（usd 支付） */
+  upOrderNo?: string | null;
+  /** Uptick 收银台跳转地址（usd 支付，下单后回填） */
+  upCheckoutUrl?: string | null;
+  /** 实际支付完成时间 */
+  paidAt?: string | null;
+  createdAt: string;
+}
+
 export interface CityDTO {
   id: string;
   name: string;

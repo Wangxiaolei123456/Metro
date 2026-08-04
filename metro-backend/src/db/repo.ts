@@ -12,6 +12,8 @@ import type {
   DailyMetric,
   PushTask,
   Product,
+  Order,
+  OrderStatus,
 } from '../types.js';
 
 type Row = Record<string, any>;
@@ -390,4 +392,69 @@ export async function upsertProduct(p: Product): Promise<void> {
 export async function deleteProduct(id: string): Promise<boolean> {
   const [r] = await pool.query('DELETE FROM products WHERE id = ?', [id]);
   return (r as any).affectedRows > 0;
+}
+
+// ===================== 商城订单 =====================
+
+function mapOrderRow(r: Row): Order {
+  return {
+    id: r.id,
+    userId: r.user_id,
+    cityId: r.city_id ?? null,
+    merchantId: r.merchant_id ?? null,
+    productId: r.product_id ?? null,
+    quantity: r.quantity,
+    payMethod: r.pay_method,
+    totalPoint: r.total_point,
+    totalUsd: Number(r.total_usd) || 0,
+    status: r.status,
+    upOrderNo: r.up_order_no ?? null,
+    upCheckoutUrl: r.up_checkout_url ?? null,
+    paidAt: r.paid_at ? String(r.paid_at) : null,
+    createdAt: String(r.created_at),
+  };
+}
+
+export async function createOrder(o: Order): Promise<Order> {
+  await pool.query(
+    `INSERT INTO orders
+       (id,user_id,city_id,merchant_id,product_id,quantity,pay_method,total_point,total_usd,status,up_order_no,up_checkout_url)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+    [
+      o.id, o.userId, o.cityId ?? null, o.merchantId ?? null, o.productId ?? null,
+      o.quantity, o.payMethod, o.totalPoint, o.totalUsd, o.status,
+      o.upOrderNo ?? null, o.upCheckoutUrl ?? null,
+    ],
+  );
+  return o;
+}
+
+export async function getOrder(id: string): Promise<Order | undefined> {
+  const [rows] = await pool.query('SELECT * FROM orders WHERE id = ?', [id]);
+  const arr = rows as Row[];
+  return arr[0] ? mapOrderRow(arr[0]) : undefined;
+}
+
+export async function listOrdersByUser(userId: string): Promise<Order[]> {
+  const [rows] = await pool.query(
+    'SELECT * FROM orders WHERE user_id = ? ORDER BY created_at DESC',
+    [userId],
+  );
+  return (rows as Row[]).map(mapOrderRow);
+}
+
+export async function updateOrderPayment(
+  id: string,
+  patch: {status?: OrderStatus; upOrderNo?: string; upCheckoutUrl?: string; paidAt?: Date | null},
+): Promise<void> {
+  const sets: string[] = [];
+  const params: any[] = [];
+  if (patch.status !== undefined) { sets.push('status = ?'); params.push(patch.status); }
+  if (patch.upOrderNo !== undefined) { sets.push('up_order_no = ?'); params.push(patch.upOrderNo); }
+  if (patch.upCheckoutUrl !== undefined) { sets.push('up_checkout_url = ?'); params.push(patch.upCheckoutUrl); }
+  if (patch.paidAt !== undefined) { sets.push('paid_at = ?'); params.push(patch.paidAt); }
+  if (sets.length === 0) return;
+  sets.push('updated_at = NOW()');
+  params.push(id);
+  await pool.query(`UPDATE orders SET ${sets.join(', ')} WHERE id = ?`, params);
 }
