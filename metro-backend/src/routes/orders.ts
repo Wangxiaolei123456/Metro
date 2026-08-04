@@ -140,7 +140,8 @@ ordersRouter.post('/', async (req, res) => {
       clientOrderNo: orderId,
       callbackUrl: notifyUrl,
       title: subject,
-      returnUrl: returnUrl || 'uptickcardible://pay/result',
+      // Stripe/Uptick 要求 https 回跳；自定义 scheme 会被忽略。App WebView 拦截该 URL 后关收银台并轮询。
+      returnUrl: returnUrl || 'https://example.com/metro/pay/result',
     });
     // Uptick 约定：code=200 表示成功（接入手册 1.1）
     if (resp.code !== 200 || !resp.data?.orderId) {
