@@ -42,6 +42,8 @@ const emptyStation: StationDraft = {
 const CITIES: {id: string; name: string}[] = [
   {id: 'demo', name: '上海'},
   {id: 'hk', name: '香港'},
+  {id: 'th', name: '曼谷'},
+  {id: 'sg', name: '新加坡'},
 ];
 
 /** 把多行文本解析为出入口列表：

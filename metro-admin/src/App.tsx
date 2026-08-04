@@ -6,6 +6,7 @@ import {Activities} from '@/pages/Activities';
 import {Airdrops} from '@/pages/Airdrops';
 import {Users} from '@/pages/Users';
 import {Push} from '@/pages/Push';
+import {Products} from '@/pages/Products';
 
 export default function App() {
   return (
@@ -20,6 +21,7 @@ export default function App() {
             <Route path="/airdrops" element={<Airdrops />} />
             <Route path="/users" element={<Users />} />
             <Route path="/push" element={<Push />} />
+            <Route path="/products" element={<Products />} />
           </Routes>
         </main>
       </div>

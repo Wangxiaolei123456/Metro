@@ -25,6 +25,7 @@ export interface LineDTO {
   color: string;
   stationIds: string[];
   segmentDistances: number[];
+  status?: 'online' | 'offline';
 }
 
 export interface StationDTO {
@@ -112,7 +113,9 @@ export async function deleteStation(id: string): Promise<void> {
   await api.del(`/metro/stations/${id}`);
 }
 
-export async function createLine(input: Omit<LineDTO, 'id'>): Promise<AdminLine> {
+export async function createLine(
+  input: Partial<Omit<LineDTO, 'id'>> & {cityId: string; name: string; color: string},
+): Promise<AdminLine> {
   const d = await api.post<LineDTO>('/metro/lines', input);
   return toAdminLine(d);
 }

@@ -9,6 +9,7 @@ export function Sidebar() {
     {to: '/airdrops', label: '空投管理', icon: '🎁'},
     {to: '/users', label: '用户与风控', icon: '👥'},
     {to: '/push', label: '内容推送', icon: '📣'},
+    {to: '/products', label: '商城商品', icon: '🛒'},
   ];
   return (
     <aside className="sidebar">

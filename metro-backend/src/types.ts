@@ -72,6 +72,28 @@ export interface StationDTO {
   exits?: {id: string; name: string; location?: GeoPoint}[];
 }
 
+// ===== 商城商品 DTO（metro-admin 配置 / MetroApp 消费） =====
+export type PayMethod = 'points' | 'usd';
+
+export interface Product {
+  id: string;
+  title: string;
+  titleEn?: string;
+  description?: string;
+  imageUrl?: string;
+  /** 积分价 */
+  pricePoints: number;
+  /** 美元价（预留 USD 支付，后期接 UptickPay） */
+  priceUsd: number;
+  /** 支持的支付方式，如 ["points"] / ["points","usd"] */
+  payMethods: PayMethod[];
+  /** 关联城市，空表示全城市通用 */
+  cityId?: string | null;
+  /** 库存，0 表示不限 */
+  stock: number;
+  status: 'online' | 'offline';
+}
+
 export interface CityDTO {
   id: string;
   name: string;

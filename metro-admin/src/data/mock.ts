@@ -6,6 +6,7 @@ import {
   AdminUser,
   DailyMetric,
   PushTask,
+  AdminProduct,
 } from '@/types';
 
 export const LINES: AdminLine[] = [
@@ -54,4 +55,10 @@ export const PUSHES: PushTask[] = [
   {id: 'p1', title: '周末乘车挑战', target: '演示城', channel: 'activity', sent: 12000, status: 'sent'},
   {id: 'p2', title: '空投领取提醒', target: '标签:高积分', channel: 'airdrop', sent: 0, status: 'scheduled'},
   {id: 'p3', title: '系统维护通知', target: '全部用户', channel: 'notice', sent: 0, status: 'draft'},
+];
+
+export const PRODUCTS: AdminProduct[] = [
+  {id: 'p_metro_card', title: '地铁纪念卡', titleEn: 'Metro Souvenir Card', description: '限量版城市地铁纪念卡，线下门店核销。', imageUrl: 'https://cdn.grandmetroclub.com/mall/metro-card.png', pricePoints: 1200, priceUsd: 16.99, payMethods: ['points', 'usd'], cityId: null, stock: 500, status: 'online'},
+  {id: 'p_coffee_hk', title: '联名咖啡券', titleEn: 'Coffee Voucher', description: '香港地区指定门店兑换中杯咖啡一杯。', imageUrl: 'https://cdn.grandmetroclub.com/mall/coffee.png', pricePoints: 500, priceUsd: 6.99, payMethods: ['points', 'usd'], cityId: 'hk', stock: 1000, status: 'online'},
+  {id: 'p_ride_pass', title: '一日乘车通', titleEn: 'One-day Ride Pass', description: '全城市地铁不限次乘坐一日券。', imageUrl: 'https://cdn.grandmetroclub.com/mall/ride-pass.png', pricePoints: 800, priceUsd: 9.99, payMethods: ['points', 'usd'], cityId: null, stock: 0, status: 'online'},
 ];
